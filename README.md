@@ -24,7 +24,7 @@ Format:
 `IDGG|My Text[[Tag]] next text`
 
 * **`IDGG`** (everything before the first `|`) — the Event ID. All lines starting with the same ID will be grouped and displayed together.
-* **`My Text[[Tag]] next text`** — the story text. You can embed a `[Tag]` inside square brackets.
+* **`My Text[[Tag]] next text`** — the story text. You can embed a `[[Tag]]` inside square brackets.
 * **How tags work:** The tag is stripped from the text before showing it to the player (so they only see *"My Text next text"*), while the engine saves the tag in memory. If the player encounters the exact same tag again later, it gets removed (acting as a toggle: gain item/status -> lose item/status).
 
 ### 2. Choice Line (Player Options)

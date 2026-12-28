@@ -15,16 +15,16 @@ That’s for the future, though. For now—**tremble and despair at my terrible 
 
 If you want to give it a try, create or download a text file named `Event_list.txt` in the program's directory.
 
-Inside this file, data is separated using the pipe symbol `|` *(be careful: this is the vertical bar `|`, not the letter L or I)*.
+Inside this file, data is separated using the pipe symbol `|` *(be careful: this is the vertical bar `|`, not the letter L or i)*.
 
 There are two types of lines you can write in the file:
 
 ### 1. Text Line (Event Description)
 Format:
-`IDGG|My Text[Tag] next text`
+`IDGG|My Text[[Tag]] next text`
 
 * **`IDGG`** (everything before the first `|`) — the Event ID. All lines starting with the same ID will be grouped and displayed together.
-* **`My Text[Tag] next text`** — the story text. You can embed a `[Tag]` inside square brackets.
+* **`My Text[[Tag]] next text`** — the story text. You can embed a `[Tag]` inside square brackets.
 * **How tags work:** The tag is stripped from the text before showing it to the player (so they only see *"My Text next text"*), while the engine saves the tag in memory. If the player encounters the exact same tag again later, it gets removed (acting as a toggle: gain item/status -> lose item/status).
 
 ### 2. Choice Line (Player Options)

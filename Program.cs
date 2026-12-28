@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,83 +6,171 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.IO;
 
-namespace ConsoleApplication6
+namespace ConsoleApplication8
 {
-    public class PrepareData
+    public class TextModelData
     {
-        public static String LineTemp;
-        public static string[] NowLineTemp;
-        public static void SplitterandSorter()
+        public string Text { get; set; }
+        public List<string> Modif { get; set; } = new List<string>();
+    }
+    public class ChoisesModelData
+    {
+        public string Text { get; set; }
+        public string IDto { get; set; }
+        public List<string> NeedModif { get; set; } = new List<string>();
+    }
+    public static class PrepareData
+    {
+        public static void Splitter_and_sorter(string[] TextMass, Dictionary<string, List<TextModelData>> Text, Dictionary<string, List<ChoisesModelData>> Chois)
         {
-            if (string.IsNullOrWhiteSpace(LineTemp)) return;
-            NowLineTemp = LineTemp.Split('|');
-            if (NowLineTemp.Length <= 1) return;
-            if (NowLineTemp.Length <= 2)
+            foreach (string Line in TextMass)
             {
-                Addresor();
-                Texter();
-            }
-            else
-            {
-                Addresor();
-                Choiser();
-            }
+                string[] nowlinetemp = Line.Split('|');
 
+                if (nowlinetemp.Length == 2) SorterText(Text, nowlinetemp);
+                if (nowlinetemp.Length > 2) SorterChoise(Chois, nowlinetemp);
+                if (nowlinetemp.Length < 2) continue;
+            }
         }
-        public static void Texter()
+        private static void SorterText(Dictionary<string, List<TextModelData>> Text, string[] SplitText)
         {
+            if (!Text.ContainsKey(SplitText[0])) Text.Add(SplitText[0], new List<TextModelData>());
+            List<string> Tags = new List<string>();
             while (true)
             {
+
                 int strt = 0;
                 int lst = 0;
 
-                strt = NowLineTemp[1].IndexOf("[[", lst);
+                strt = SplitText[1].IndexOf("[[", lst);
                 if (strt == -1) break;
-                lst = NowLineTemp[1].IndexOf("]]", strt) + 2;
+                lst = SplitText[1].IndexOf("]]", strt) + 2;
                 if (lst == 1) break;
-
-                string md = NowLineTemp[1].Substring(strt, lst - strt);
-                if (!MemoryList.TextBook[MemoryList.NowNumID][1].Contains(md.ToUpper())) MemoryList.TextBook[MemoryList.NowNumID][1].Add(md.ToUpper());
-
-                NowLineTemp[1] = NowLineTemp[1].Replace(md, "");
+                string md = SplitText[1].Substring(strt, lst - strt);
+                Tags.Add(md.ToUpper());
+                SplitText[1] = SplitText[1].Replace(md, "");
             }
-            MemoryList.TextBook[MemoryList.NowNumID][0].Add(NowLineTemp[1]);
-        }
-        public static void Choiser()
-        {
-            List<string> newTable = new List<string>();
-            newTable.AddRange(NowLineTemp.Skip(1));
-            MemoryList.ChoiBook[MemoryList.NowNumID].Add(newTable);
-        }
-        public static void Addresor()
-        {
-            MemoryList.nowID = NowLineTemp[0];
-            if (!MemoryList.Address.ContainsKey(MemoryList.nowID))
+            Text[SplitText[0]].Add(new TextModelData
             {
-                MemoryList.Address.Add(MemoryList.nowID, MemoryList.Address.Count);
+                Text = SplitText[1],
+                Modif = Tags
+            });
 
-                var newTextRecord = new List<List<string>>();
-                newTextRecord.Add(new List<string>());
-                newTextRecord.Add(new List<string>());
-                MemoryList.TextBook.Add(newTextRecord);
-
-                var newChoiRecord = new List<List<string>>();
-                MemoryList.ChoiBook.Add(newChoiRecord);
+        }
+        private static void SorterChoise(Dictionary<string, List<ChoisesModelData>> Choise, string[] SplitText)
+        {
+            if (!Choise.ContainsKey(SplitText[0])) Choise.Add(SplitText[0], new List<ChoisesModelData>());
+            List<string> Tags = new List<string>();
+            foreach (string item in SplitText.Skip(3))
+            {
+                Tags.Add("[["+item.ToUpper()+"]]");
             }
-            MemoryList.NowNumID = MemoryList.Address[MemoryList.nowID];
+
+            Choise[SplitText[0]].Add(new ChoisesModelData
+            {
+                Text = SplitText[1],
+                IDto = SplitText[2],
+                NeedModif = Tags.ToList()
+            });
         }
     }
-
-    public class GameLogic
+    public static class GameLoop
     {
-        public static void AddressChanger()
+        public static void TextLogic(Dictionary<string, List<TextModelData>> Txt, string ID, TempMemory Temp, List<string> modifire)
         {
-            MemoryList.Address_temp.Clear();
             try
             {
-                MemoryList.NowNumID = MemoryList.Address[MemoryList.nowID];
+                foreach (TextModelData TT in Txt[ID])
+                {
+                    Temp.textlist.Add(TT.Text);
+                    foreach(string Mod in TT.Modif)
+                    {
+                        if (modifire.Contains(Mod))
+                        {
+                            modifire.Remove(Mod);
+                        }
+                        else
+                        {
+                            modifire.Add(Mod);
+                        }
+                    }
+                }
             }
             catch
+            {
+                GameLoop.EndChec(Temp, ID);
+            }
+        }
+        public static void SelectText(Dictionary<string, List<ChoisesModelData>> Chois, string ID, TempMemory Temp, List<string> modifire)
+        {
+            int i = 0;
+            foreach (ChoisesModelData Cho in Chois[ID])
+            {
+                bool Contain = Cho.NeedModif.All(item => modifire.Contains(item, StringComparer.OrdinalIgnoreCase));
+                if (Contain)
+                {
+                    i++;
+                    Temp.selelist.Add(i + " - " + Cho.Text);
+                    Temp.seleadress.Add(Cho.IDto);
+                }
+            }
+        }
+        public static void Output(TempMemory Temp, List<string> History)
+        {
+            Console.Clear();
+            Console.ForegroundColor = ConsoleColor.DarkGray;
+            foreach (string Sto in History)
+            {
+                Console.WriteLine(Sto);
+            }
+            Console.ResetColor();
+            foreach (string s in Temp.textlist)
+            {
+                foreach (char symbol in s)
+                {
+
+                    Console.Write(symbol); // Пишем ОДИН символ (без переноса строки)
+                    Thread.Sleep(30);      // Задержка 30 миллисекунд между буквами (можно менять)
+                }
+                Console.WriteLine();
+
+            }
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            foreach (string C in Temp.selelist)
+            {
+                Console.WriteLine(C);
+            }
+            Console.ResetColor();
+        }
+        public static string Select(TempMemory Temp)
+        {
+            while (true)
+            {
+                try
+                {
+                    int Sel = int.Parse(Console.ReadLine());
+                    return Temp.seleadress[Sel - 1];
+                }
+                catch
+                {
+                    Console.WriteLine("Некорректно введённое число. Повторите попытку");
+                }
+            }
+        }
+
+        public static void HistoryMain(TempMemory Temp, List<string> Story)
+        {
+            string TempLine = string.Join(Environment.NewLine, Temp.textlist);
+            Story.Add(TempLine);
+
+            for (int i = Story.Count; i > 20; i--)
+            {
+                Story.RemoveAt(0);
+            }
+        }
+        public static void EndChec(TempMemory Temp, string ID)
+        {
+            if (Temp.seleadress.Count == 0 || ID == null)
             {
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("Конец, нажмите любую клавишу для завершения программы.");
@@ -90,144 +178,54 @@ namespace ConsoleApplication6
                 Environment.Exit(0);
             }
         }
-        public static void TextOutput()
-        {
-            foreach (string line in MemoryList.History)
-            {
-                Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.WriteLine(line);
-            }
-            Console.ResetColor();
-            foreach (string Textlist in MemoryList.TextBook[MemoryList.NowNumID][0])
-            {
-                foreach (char symbol in Textlist)
-                {
-
-                    Console.Write(symbol);
-                    Thread.Sleep(30);
-                }
-                Console.WriteLine();
-                MemoryList.History.Add(Textlist);
-            }
-            Console.WriteLine();
-
-        }
-        public static void TextModifire()
-        {
-            foreach (string mod in MemoryList.TextBook[MemoryList.NowNumID][1])
-            {
-                if (MemoryList.Modifire.Contains("[[" + mod.ToUpper() + "]]"))
-                {
-                    MemoryList.Modifire.Remove(mod.ToUpper());
-                }
-                else
-                {
-                    MemoryList.Modifire.Add(mod.ToUpper());
-                }
-            }
-        }
-        public static void ChoiseOutputLogic()
-        {
-            int i = 1;
-
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            foreach (List<string> Chois in MemoryList.ChoiBook[MemoryList.NowNumID])
-            {
-                if (Chois.Count > 2)
-                {
-                    var conditions = Chois.Skip(2);
-
-                    bool hasAllModifiers = conditions.All(cond =>
-                        MemoryList.Modifire.Contains("[[" + cond.ToUpper() + "]]")
-                    );
-
-                    if (!hasAllModifiers) continue;
-                }
-
-                //if (!MemoryList.Modifire.Any(word => MemoryList.ChoiBook[MemoryList.NowNumID][1].Contains("[["+word+"]]"))) continue;
-                Console.WriteLine(i + " - " + Chois[0]);
-                MemoryList.Address_temp.Add(Chois[1]);
-                i++;
-            }
-            Console.ResetColor();
-        }
-        public static void StoryCleaner()
-        {
-            while (true)
-            {
-                if (MemoryList.History.Count <= 20)
-                {
-                    break;
-                }
-                MemoryList.History.RemoveAt(0);
-            }
-        }
-        public static void PlayerSelect()
-        {
-            while (true)
-            {
-                if (MemoryList.Address_temp.Count == 0)
-                {
-                    Console.WriteLine("Конец, нажмите любую клавишу для завершения программы.");
-                    Console.ReadKey(true);
-                    Environment.Exit(0);
-                }
-
-                try
-                {
-                    int A;
-                    A = int.Parse(Console.ReadLine());
-                    MemoryList.nowID = MemoryList.Address_temp[A - 1];
-                    break;
-                }
-                catch
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Ошибка! Попробуйте еще раз.");
-                    Console.ResetColor();
-                    Console.WriteLine("Нажмите любую клавишу что бы попробовать ещё раз");
-                    Console.ReadKey(true);
-
-                }
-            }
-        }
     }
-    public static class MemoryList
+
+    public class TempMemory
     {
-        public static List<string> Address_temp = new List<string>();
-        public static int NowNumID;
-        public static string nowID;
-        public static Dictionary<string, int> Address = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        public static List<List<List<string>>> TextBook = new List<List<List<string>>>();
-        public static List<List<List<string>>> ChoiBook = new List<List<List<string>>>();
-        public static List<string> Modifire = new List<string>();
-        public static List<string> History = new List<string>();
+        public List<string> textlist = new List<string>();
+        public List<string> selelist = new List<string>();
+        public List<string> seleadress = new List<string>();
     }
 
+    public class MemoryClass
+    {
+        public List<string> HistoryP = new List<string>();
+        public List<string> NowModif = new List<string>();
+        public List<string> textlistModif = new List<string>();
+        public Dictionary<string, List<TextModelData>> Texts = new Dictionary<string, List<TextModelData>>();
+        public Dictionary<string, List<ChoisesModelData>> Choises = new Dictionary<string, List<ChoisesModelData>>();
+    }
 
     class Program
     {
+        static void InicializationAll()
+        {
+        }
         static void Main(string[] args)
         {
             string[] ResEventText = File.ReadAllLines("Event_list.txt");
-            foreach (String line in ResEventText)
-            {
-                PrepareData.LineTemp = line;
-                PrepareData.SplitterandSorter();
-            }
-            MemoryList.nowID = MemoryList.Address.Keys.First();
+            InicializationAll();
+
+            var memoryCl = new MemoryClass();
+            var Text = memoryCl.Texts;
+            var Choise = memoryCl.Choises;
+            var Story = memoryCl.HistoryP;
+            var ModList = memoryCl.textlistModif;
+
+            PrepareData.Splitter_and_sorter(ResEventText, Text, Choise);
+
+            string NowID = Text.Keys.First();
+
             while (true)
             {
-                GameLogic.AddressChanger();
-                Console.Clear();
-                GameLogic.TextOutput();
-                GameLogic.TextModifire();
-                GameLogic.StoryCleaner();
-                GameLogic.ChoiseOutputLogic();
-                GameLogic.PlayerSelect();
+                TempMemory Temp = new TempMemory();
+                GameLoop.TextLogic(Text, NowID, Temp, ModList);
+                GameLoop.SelectText(Choise, NowID, Temp, ModList);
+                GameLoop.Output(Temp, Story);
+                GameLoop.EndChec(Temp, NowID);
+                NowID = GameLoop.Select(Temp);
+                GameLoop.HistoryMain(Temp, Story);
             }
         }
     }
 }
-
-
